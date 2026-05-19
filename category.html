@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>Category - lusgame.com</title>
+    <meta name="description" content="Browse free online games by category at lusgame.com. No downloads required!">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="candy-header">
+        <div class="candy-header__container">
+            <a href="index.html" class="candy-header__logo">lusgame.com</a>
+            <div class="candy-search">
+                <input type="text" class="candy-search__input" id="searchInput" placeholder="Search for games..." autocomplete="off">
+                <button class="candy-search__button" onclick="doSearch()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <path d="m21 21-4.35-4.35"></path>
+                    </svg>
+                </button>
+            </div>
+            <a href="index.html" class="candy-nav__link">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                    <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                </svg>
+                Home
+            </a>
+        </div>
+    </header>
+
+    <!-- Category Header -->
+    <div class="category-header">
+        <h1 id="catTitle">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round">
+                <rect x="3" y="3" width="7" height="7"></rect>
+                <rect x="14" y="3" width="7" height="7"></rect>
+                <rect x="14" y="14" width="7" height="7"></rect>
+                <rect x="3" y="14" width="7" height="7"></rect>
+            </svg>
+            <span id="catName">Loading...</span>
+        </h1>
+        <p class="candy-section__desc" id="catDesc"></p>
+    </div>
+
+    <!-- Games Grid -->
+    <div class="candy-section">
+        <div class="candy-games-grid" id="gamesGrid">
+            <div class="candy-loading">Loading games...</div>
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    <div class="pagination" id="pagination" style="display:none;">
+        <button id="prevBtn" onclick="changePage(-1)">Previous</button>
+        <span class="page-info" id="pageInfo">Page 1</span>
+        <button id="nextBtn" onclick="changePage(1)">Next</button>
+    </div>
+
+    <!-- Ad Slot -->
+    <div class="candy-section">
+        <div class="ad-slot" id="adSlotBottom">Advertisement</div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="candy-footer">
+        <div class="candy-footer__container">
+            <div class="candy-footer__copy">lusgame.com &copy; 2025 All rights reserved.</div>
+            <ul class="candy-footer__links">
+                <li><a href="index.html" class="candy-footer__link">Home</a></li>
+                <li><a href="about.html?type=privacy" class="candy-footer__link">Privacy Policy</a></li>
+                <li><a href="about.html?type=cookie" class="candy-footer__link">Cookie Policy</a></li>
+            </ul>
+        </div>
+    </footer>
+
+    <script src="js/api.js"></script>
+    <script>
+    const categoryId = getUrlParam('id');
+    const categoryName = decodeURIComponent(getUrlParam('name') || 'Games');
+    let currentPage = parseInt(getUrlParam('page') || '1', 10);
+    const perPage = 28;
+    let totalGames = [];
+
+    async function init() {
+        document.getElementById('catName').textContent = categoryName;
+        document.title = categoryName + ' Games - lusgame.com';
+
+        if (!categoryId) {
+            document.getElementById('gamesGrid').innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:60px;color:#999;">Category not specified.</div>';
+            return;
+        }
+
+        try {
+            const games = await fetchCategoryGames(categoryId, perPage, currentPage);
+            totalGames = games;
+            renderGameGrid(games, 'gamesGrid');
+            updatePagination();
+        } catch (err) {
+            console.warn('Category fetch failed:', err.message);
+            document.getElementById('gamesGrid').innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:60px;color:#999;">Failed to load games.</div>';
+        }
+    }
+
+    function updatePagination() {
+        const pagination = document.getElementById('pagination');
+        if (!pagination) return;
+
+        const hasGames = totalGames.length > 0;
+        pagination.style.display = hasGames ? 'flex' : 'none';
+
+        document.getElementById('pageInfo').textContent = 'Page ' + currentPage;
+        document.getElementById('prevBtn').disabled = currentPage <= 1;
+
+        // Disable next if we got fewer than perPage results (likely last page)
+        document.getElementById('nextBtn').disabled = totalGames.length < perPage;
+    }
+
+    function changePage(delta) {
+        const newPage = currentPage + delta;
+        if (newPage < 1) return;
+        window.location.href = 'category.html?id=' + encodeURIComponent(categoryId) +
+            '&name=' + encodeURIComponent(categoryName) +
+            '&page=' + newPage;
+    }
+
+    function doSearch() {
+        const input = document.getElementById('searchInput');
+        const q = input ? input.value.trim() : '';
+        if (q) {
+            window.location.href = 'search.html?q=' + encodeURIComponent(q);
+        }
+    }
+
+    document.getElementById('searchInput')?.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') doSearch();
+    });
+
+    init();
+    </script>
+</body>
+</html>
